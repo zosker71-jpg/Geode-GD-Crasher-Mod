@@ -1,0 +1,14 @@
+{
+  "geode": "6.0.0",
+  "gd": {
+    "android": "2.2091"
+  },
+  "id": "zosker71.chaos-menu",
+  "name": "GD Chaos Menu",
+  "version": "v1.0.0",
+  "developer": "Manicati444",
+  "description": "GD Crasher!",
+  "dependencies": {
+    "geode.node-ids": ">=v1.20.1"
+  }
+}
