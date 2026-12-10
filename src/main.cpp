@@ -1,8 +1,24 @@
-# GD Crasher! v2.0 (Geode v6 SDK)
+#include <Geode/Geode.hpp>
+#include <Geode/ui/OverlayManager.hpp>
+#include <Geode/modify/MenuLayer.hpp>
+#include <Geode/modify/PlayLayer.hpp>
+#include <Geode/modify/PlayerObject.hpp>
+#include <Geode/modify/CCSprite.hpp>
+#include <Geode/modify/CCLabelBMFont.hpp>
+#include <Geode/modify/FMODAudioEngine.hpp>
+#include <Geode/modify/GJScoreCell.hpp>
+#include <Geode/modify/ProfilePage.hpp>
+#include <Geode/modify/CommentCell.hpp>
+#include <random>
+#include <string>
+#include <vector>
 
-#include <Geode/Geode.hpp>#include <Geode/ui/OverlayManager.hpp>#include <Geode/modify/MenuLayer.hpp>#include <Geode/modify/PlayLayer.hpp>#include <Geode/modify/PlayerObject.hpp>#include <Geode/modify/CCSprite.hpp>#include <Geode/modify/CCLabelBMFont.hpp>#include <Geode/modify/FMODAudioEngine.hpp>#include <Geode/modify/GJScoreCell.hpp>#include <Geode/modify/ProfilePage.hpp>#include <Geode/modify/CommentCell.hpp>#include <random>#include <string>#include <vector>
 using namespace geode::prelude;
-// ==========================================// ГЛОБАЛЬНЫЕ НАСТРОЙКИ И СОСТОЯНИЯ МОДА// ==========================================struct ChaosState {
+
+// ==========================================
+// ГЛОБАЛЬНЫЕ НАСТРОЙКИ И СОСТОЯНИЯ МОДА
+// ==========================================
+struct ChaosState {
     // Вкладка 1: Физика и Игровой процесс
     static inline bool breakEngine = false;     // Ломает скорость, размер и вращение игрока
     static inline bool randomGravity = false;   // Хаотично меняет гравитацию
@@ -23,19 +39,24 @@ using namespace geode::prelude;
     static inline bool isRussian = true;        // Переключатель языка (RU / EN)
     static inline int currentTab = 0;           // Текущая активная вкладка (0..3)
 };
-// Генераторы случайных чиселfloat randomFloat(float min, float max) {
+
+// Генераторы случайных чисел
+float randomFloat(float min, float max) {
     static std::random_device rd;
     static std::mt19937 gen(rd());
     std::uniform_real_distribution<float> dis(min, max);
     return dis(gen);
 }
+
 int randomInt(int min, int max) {
     static std::random_device rd;
     static std::mt19937 gen(rd());
     std::uniform_int_distribution<int> dis(min, max);
     return dis(gen);
 }
-// Функция для генерации сломанного текста/никаstd::string glitchedString(const std::string& input) {
+
+// Функция для генерации сломанного текста/ника
+std::string glitchedString(const std::string& input) {
     if (input.empty()) return "ERR_NULL";
     const char* chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%&*!?";
     std::string out = input;
@@ -46,7 +67,12 @@ int randomInt(int min, int max) {
     }
     return out;
 }
-// ==========================================// 1. ВСПЛЫВАЮЩЕЕ ОКНО МЕНЮ С ВКЛАДКАМИ// ==========================================class ChaosMenuPopup : public geode::Popup {protected:
+
+// ==========================================
+// 1. ВСПЛЫВАЮЩЕЕ ОКНО МЕНЮ С ВКЛАДКАМИ
+// ==========================================
+class ChaosMenuPopup : public geode::Popup {
+protected:
     CCNode* m_contentContainer = nullptr;
     CCMenu* m_tabsMenu = nullptr;
 
@@ -197,6 +223,7 @@ int randomInt(int min, int max) {
 
     void onResetAll(CCObject*) {
         ChaosState::breakEngine = false;
+        ChaosState::breakEngine = false;
         ChaosState::randomGravity = false;
         ChaosState::hyperSpeed = false;
         ChaosState::chaoticJump = false;
@@ -223,6 +250,7 @@ int randomInt(int min, int max) {
         int* crashPtr = nullptr;
         *crashPtr = 1337;
     }
+
 public:
     static ChaosMenuPopup* create() {
         auto ret = new ChaosMenuPopup();
@@ -234,7 +262,12 @@ public:
         return nullptr;
     }
 };
-// ==========================================// 2. ПЕРЕТАСКИВАЕМАЯ ПЛАВАЮЩАЯ КНОПКА (Drag & Drop)// ==========================================class FloatingButtonOverlay : public CCLayer {protected:
+
+// ==========================================
+// 2. ПЕРЕТАСКИВАЕМАЯ ПЛАВАЮЩАЯ КНОПКА (Drag & Drop)
+// ==========================================
+class FloatingButtonOverlay : public CCLayer {
+protected:
     CCSprite* m_btnSprite = nullptr;
     bool m_isDragging = false;
     bool m_hasMoved = false;
@@ -316,6 +349,7 @@ public:
             ChaosMenuPopup::create()->show();
         }
     }
+
 public:
     static FloatingButtonOverlay* create() {
         auto ret = new FloatingButtonOverlay();
@@ -327,7 +361,9 @@ public:
         return nullptr;
     }
 };
-// Регистрация перетаскиваемой кнопки поверх всех сценclass $modify(ChaosMenuLayer, MenuLayer) {
+
+// Регистрация перетаскиваемой кнопки поверх всех сцен
+class $modify(ChaosMenuLayer, MenuLayer) {
     bool init() {
         if (!MenuLayer::init()) return false;
 
@@ -342,15 +378,22 @@ public:
         return true;
     }
 };
-// Слушатель изменения настройки "Disable Menu" в реальном времени$execute {
+
+// Слушатель изменения настройки "Disable Menu" в реальном времени
+$execute {
     listenForSettingChanges("disable-menu", [](bool value) {
         if (auto overlay = OverlayManager::get()->getChildByID("chaos-floating-overlay"_spr)) {
             overlay->setVisible(!value);
         }
     });
 }
-// ==========================================// 3. ХУКИ ДЛЯ ПОЛОМКИ ФИЗИКИ, ТЕКСТУР, ЗВУКА И ТЕКСТА// ==========================================
-// 3.1. Физика, Гравитация, Прыжки, Камера и Музыка в уровнеclass $modify(ChaosPlayLayer, PlayLayer) {
+
+// ==========================================
+// 3. ХУКИ ДЛЯ ПОЛОМКИ ФИЗИКИ, ТЕКСТУР, ЗВУКА И ТЕКСТА
+// ==========================================
+
+// 3.1. Физика, Гравитация, Прыжки, Камера и Музыка в уровне
+class $modify(ChaosPlayLayer, PlayLayer) {
     void postUpdate(float dt) {
         PlayLayer::postUpdate(dt);
 
@@ -395,7 +438,9 @@ public:
         }
     }
 };
-// 3.2. Починенный Ломатель Текстур (перехватываем draw() каждого CCSprite)class $modify(ChaosSprite, CCSprite) {
+
+// 3.2. Починенный Ломатель Текстур (перехватываем draw() каждого CCSprite)
+class $modify(ChaosSprite, CCSprite) {
     void draw() {
         if (ChaosState::breakTextures) {
             // Искажаем матрицу отрисовки, координаты вершин и смещение текстуры
@@ -413,7 +458,9 @@ public:
         CCSprite::draw();
     }
 };
-// 3.3. Ломатель текста (CCLabelBMFont)class $modify(ChaosLabel, CCLabelBMFont) {
+
+// 3.3. Ломатель текста (CCLabelBMFont)
+class $modify(ChaosLabel, CCLabelBMFont) {
     void setString(const char* newString) {
         if (ChaosState::breakText && newString != nullptr) {
             std::string glitched = glitchedString(newString);
@@ -423,7 +470,9 @@ public:
         CCLabelBMFont::setString(newString);
     }
 };
-// 3.4. Broken Users (Локально ломает ники игроков в рейтингах, комментариях и профилях)class $modify(ChaosScoreCell, GJScoreCell) {
+
+// 3.4. Broken Users (Локально ломает ники игроков в рейтингах, комментариях и профилях)
+class $modify(ChaosScoreCell, GJScoreCell) {
     void loadFromScore(GJUserScore* score) {
         if (ChaosState::brokenUsers && score) {
             score->m_userName = glitchedString(score->m_userName);
@@ -431,6 +480,7 @@ public:
         GJScoreCell::loadFromScore(score);
     }
 };
+
 class $modify(ChaosProfilePage, ProfilePage) {
     void loadPageFromUserInfo(GJUserScore* score) {
         if (ChaosState::brokenUsers && score) {
@@ -439,5 +489,3 @@ class $modify(ChaosProfilePage, ProfilePage) {
         ProfilePage::loadPageFromUserInfo(score);
     }
 };
-
-
