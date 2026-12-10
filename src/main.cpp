@@ -1,4 +1,5 @@
 #include <Geode/Geode.hpp>
+#include <Geode/ui/OverlayManager.hpp>
 #include <Geode/modify/MenuLayer.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/PlayerObject.hpp>
@@ -24,11 +25,13 @@ float randomFloat(float min, float max) {
 }
 
 // ==========================================
-// 1. ВСПЛЫВАЮЩЕЕ ОКНО МЕНЮ (Popup)
+// 1. ВСПЛЫВАЮЩЕЕ ОКНО МЕНЮ (Popup для Geode v6)
 // ==========================================
-class ChaosMenuPopup : public geode::Popup<> {
+class ChaosMenuPopup : public geode::Popup {
 protected:
-    bool setup() override {
+    bool init() {
+        if (!Popup::init(320.f, 220.f)) return false;
+
         this->setTitle("GD Chaos / Engine Breaker");
 
         auto winSize = m_mainLayer->getContentSize();
@@ -71,7 +74,6 @@ protected:
         auto toggler = static_cast<CCMenuItemToggler*>(sender);
         bool* targetVar = static_cast<bool*>(toggler->getUserData());
         if (targetVar) {
-            // Инвертируем состояние после клика
             *targetVar = !toggler->isToggled();
         }
     }
@@ -79,24 +81,23 @@ protected:
 public:
     static ChaosMenuPopup* create() {
         auto ret = new ChaosMenuPopup();
-        if (ret && ret->initAnchored(320.f, 220.f)) {
+        if (ret && ret->init()) {
             ret->autorelease();
             return ret;
         }
-        CC_SAFE_DELETE(ret);
+        delete ret;
         return nullptr;
     }
 };
 
 // ==========================================
-// 2. ПЛАВАЮЩАЯ КНОПКА ПОВЕРХ ЭКРАНА
+// 2. ПЛАВАЮЩАЯ КНОПКА ПОВЕРХ ЭКРАНА (OverlayManager)
 // ==========================================
 class FloatingButtonOverlay : public CCNode {
 protected:
     bool init() override {
         if (!CCNode::init()) return false;
 
-        // Делаем узел постоянным, чтобы кнопка не пропадала при смене сцен
         this->setID("chaos-floating-overlay"_spr);
         this->setZOrder(9999);
 
@@ -134,20 +135,18 @@ public:
             ret->autorelease();
             return ret;
         }
-        CC_SAFE_DELETE(ret);
+        delete ret;
         return nullptr;
     }
 };
 
-// Добавляем плавающую кнопку при загрузке главного меню (и сохраняем между сценами)
+// Добавляем плавающую кнопку в OverlayManager при загрузке главного меню
 class $modify(ChaosMenuLayer, MenuLayer) {
     bool init() {
         if (!MenuLayer::init()) return false;
 
-        auto scene = CCDirector::sharedDirector()->getRunningScene();
-        if (scene && !scene->getChildByID("chaos-floating-overlay"_spr)) {
-            // Используем SceneManager из Geode, чтобы кнопка висела поверх ВСЕХ экранов (включая уровни)
-            SceneManager::get()->keepAcrossScenes(FloatingButtonOverlay::create());
+        if (!OverlayManager::get()->getChildByID("chaos-floating-overlay"_spr)) {
+            OverlayManager::get()->addChild(FloatingButtonOverlay::create());
         }
         return true;
     }
@@ -164,7 +163,7 @@ class $modify(ChaosPlayLayer, PlayLayer) {
 
         if (!m_player1) return;
 
-        // 1. Поломка значений движка (искажаем координаты, скорость и размер игрока)
+        // 1. Поломка значений движка (искажаем скорость, размер и вращение игрока)
         if (ChaosState::breakEngine) {
             m_player1->m_yVelocity += randomFloat(-15.f, 15.f);
             m_player1->setScale(randomFloat(0.3f, 2.2f));
@@ -189,7 +188,6 @@ class $modify(ChaosPlayLayer, PlayLayer) {
 class $modify(ChaosSprite, CCSprite) {
     void visit() {
         if (ChaosState::breakTextures) {
-            // Искажаем цветовые каналы RGB и слегка сдвигаем пропорции отрисовки
             this->setColor({
                 static_cast<GLubyte>(randomFloat(0, 255)),
                 static_cast<GLubyte>(randomFloat(0, 255)),
