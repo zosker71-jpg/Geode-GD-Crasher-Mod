@@ -3,12 +3,20 @@
   "gd": {
     "android": "2.2091"
   },
-  "id": "zosker71.chaos-menu",
-  "name": "GD Chaos Menu",
-  "version": "v1.0.0",
+  "id": "manicati444.gd-crasher",
+  "name": "GD Crasher!",
+  "version": "v2.0.0",
   "developer": "Manicati444",
-  "description": "GD Crasher!",
+  "description": "Chaos mod menu with tabs, draggable button, RU/EN and glitch tools",
   "dependencies": {
     "geode.node-ids": ">=v1.20.1"
+  },
+  "settings": {
+    "disable-menu": {
+      "type": "bool",
+      "name": "Disable Menu",
+      "description": "Скрывает и отключает плавающую кнопку меню на экране.",
+      "default": false
+    }
   }
 }
